@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>우리의 아지트</title>
+    <meta name="description" content="친구들과 함께하는 프라이빗 커뮤니티 공간">
+    <!-- CSP: 외부 폰트 및 이미지 허용, 인라인 스크립트 허용 -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: 'unsafe-inline' 'unsafe-eval'; img-src 'self' https: data:; font-src 'self' https: data:;">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <script src="config.js"></script>
+    <script src="sync.js"></script>
+    <script src="auth.js"></script>
+</head>
+<body>
+    <!-- Background Gradient -->
+    <div class="background-overlay"></div>
+
+    <!-- Banner Section -->
+    <header class="banner" id="mainBanner">
+        <div class="banner-gradient"></div>
+        <div class="banner-content">
+            <h1 id="bannerTitle">우리의 아지트</h1>
+            <p id="bannerDesc">우리들만의 소중한 공간에 오신 것을 환영합니다</p>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Side Banners -->
+        <div id="leftBanner" class="side-banner side-banner-left"></div>
+        <div id="rightBanner" class="side-banner side-banner-right"></div>
+        
+        <!-- Posts Section -->
+        <section class="posts-section">
+            <div class="section-header">
+                <h2>최근 게시글</h2>
+                <a href="board.html" class="view-all">전체보기</a>
+            </div>
+            <div class="posts-list" id="recentPostsList">
+                <div style="padding: 20px; color: #94a3b8; text-align: center;">게시판 정보를 불러오는 중입니다...</div>
+            </div>
+        </section>
+
+        <!-- Menu Cards Section (2x3 Grid) -->
+        <section class="menu-section">
+            <div class="section-header">
+                <h2>메뉴목록</h2>
+            </div>
+            <div class="menu-grid">
+                <!-- Row 1 -->
+                <a href="mountain.html" class="menu-card">
+                    <div class="card-icon">⛺</div>
+                    <h3>등산</h3>
+                    <p>자연과 함께하는 힐링</p>
+                </a>
+                <a href="ai.html" class="menu-card">
+                    <div class="card-icon">🤖</div>
+                    <h3>AI</h3>
+                    <p>인공지능 트렌드와 정보</p>
+                </a>
+                
+                <!-- Row 2 -->
+                <a href="#" class="menu-card">
+                    <div class="card-icon">🎮</div>
+                    <h3>게임</h3>
+                    <p>다 같이 즐기는 게임 이야기</p>
+                </a>
+                <a href="board.html" class="menu-card">
+                    <div class="card-icon">💬</div>
+                    <h3>자유게시판</h3>
+                    <p>아무 이야기나 자유롭게</p>
+                </a>
+                
+                <!-- Row 3 -->
+                <div class="menu-card disabled">
+                    <div class="card-icon">🚧</div>
+                    <h3>공사중</h3>
+                    <p>준비 중인 메뉴입니다</p>
+                </div>
+                <div class="menu-card disabled">
+                    <div class="card-icon">🚧</div>
+                    <h3>공사중</h3>
+                    <p>준비 중인 메뉴입니다</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Recent Posts Loader Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const postsList = document.getElementById('recentPostsList');
+            const postsJson = localStorage.getItem('board_posts');
+            if(!postsJson) {
+                postsList.innerHTML = '<div style="padding:20px; color:#94a3b8; text-align:center;">최근 등록된 자유게시판 글이 없습니다. 첫 글을 남겨보세요!</div>';
+                return;
+            }
+            
+            let posts = JSON.parse(postsJson);
+            // 공지 우선 정렬 후 최신순 정렬
+            posts.sort((a,b) => {
+                if (a.isNotice && !b.isNotice) return -1;
+                if (!a.isNotice && b.isNotice) return 1;
+                return b.id - a.id;
+            });
+            const recent = posts.slice(0, 5);
+            
+            if(recent.length === 0) {
+                postsList.innerHTML = '<div style="padding:20px; color:#94a3b8; text-align:center;">최근 등록된 자유게시판 글이 없습니다.</div>';
+                return;
+            }
+            
+            postsList.innerHTML = ''; // Loading text 초기화
+            recent.forEach(post => {
+                const isNotice = post.isNotice;
+                const isHot = post.likes >= 10 && !isNotice;
+                
+                let tagClass = 'post-tag';
+                let tagText = '자유';
+                let tagColorStyle = '';
+
+                if (isNotice) {
+                    tagClass = 'post-tag notice';
+                    tagText = '공지';
+                    tagColorStyle = 'style="background:rgba(245, 158, 11, 0.2); color:#fbbf24; border:1px solid rgba(245, 158, 11, 0.4);"';
+                } else if (isHot) {
+                    tagClass = 'post-tag notice';
+                    tagText = '인기';
+                    tagColorStyle = 'style="background:rgba(239, 68, 68, 0.2); color:#f87171; border:1px solid rgba(239, 68, 68, 0.4);"';
+                }
+                
+                // 댓글 갯수 시각화 (답글 포함 계산)
+                const cCount = post.comments ? post.comments.reduce((sum, c) => sum + 1 + (c.reply ? 1 : 0), 0) : 0;
+                const comments = cCount > 0 ? `<span style="color:#f87171; font-size:0.85rem; margin-left:6px; font-weight:600;">[${cCount}]</span>` : '';
+                
+                // 날짜 포맷 (오늘이면 시간, 과거면 월/일 표시)
+                const today = new Date().toISOString().split('T')[0];
+                const dateParts = post.date.split(' '); // [YYYY-MM-DD, HH:MM]
+                let dateDisplay = dateParts[0];
+                if(dateDisplay === today) {
+                    dateDisplay = dateParts[1] || '오늘';
+                } else {
+                    dateDisplay = dateDisplay.substring(5).replace('-', '/'); // "MM/DD"
+                }
+
+                // 닉네임 처리
+                const usersDb = JSON.parse(localStorage.getItem('users_db') || '{}');
+                const authorId = post.author ? post.author.trim() : '';
+                const authorDisplayName = (usersDb[authorId] && usersDb[authorId].nickname) ? usersDb[authorId].nickname : authorId;
+
+                postsList.innerHTML += `
+                    <div class="post-item">
+                        <span class="${tagClass}" ${tagColorStyle}>${tagText}</span>
+                        <a href="board.html?id=${post.id}" class="post-title">${post.title}${comments}</a>
+                        <span class="post-date" style="color:#94a3b8; font-size:0.9rem;"><span style="color:#64748b; margin-right:8px;">${authorDisplayName}</span> ${dateDisplay}</span>
+                    </div>
+                `;
+            });
+            
+            // 1. 배너 시스템 연동
+            let banners = {
+                top: { title: "우리의 아지트", desc: "우리들만의 소중한 공간에 오신 것을 환영합니다", bg: "" },
+                left: { url: "", link: "#" },
+                right: { url: "", link: "#" }
+            };
+            try {
+                const saved = JSON.parse(localStorage.getItem('site_banners'));
+                if(saved) {
+                    if(saved.top) banners.top = { ...banners.top, ...saved.top };
+                    if(saved.left) banners.left = { ...banners.left, ...saved.left };
+                    if(saved.right) banners.right = { ...banners.right, ...saved.right };
+                }
+            } catch(e) {}
+
+            if(banners.top.title) document.getElementById('bannerTitle').innerText = banners.top.title;
+            if(banners.top.desc) document.getElementById('bannerDesc').innerText = banners.top.desc;
+            
+            const bannerEl = document.getElementById('mainBanner');
+            if(banners.top.bg) {
+                bannerEl.style.backgroundImage = `url('${banners.top.bg}')`;
+                bannerEl.style.backgroundSize = 'cover';
+                bannerEl.style.backgroundPosition = 'center';
+            }
+            if(banners.top.posX !== undefined && banners.top.posY !== undefined) {
+                const contentEl = bannerEl.querySelector('.banner-content');
+                if(contentEl) {
+                    contentEl.style.position = 'absolute';
+                    contentEl.style.left = banners.top.posX + '%';
+                    contentEl.style.top = banners.top.posY + '%';
+                    contentEl.style.transform = 'translate(-50%, -50%)';
+                    contentEl.style.width = '100%'; // prevent text squishing
+                }
+            }
+
+            const setSideBanner = (id, data) => {
+                const el = document.getElementById(id);
+                if(data && data.url) {
+                    el.innerHTML = `<a href="${data.link || '#'}" target="_blank"><img src="${data.url}" alt="banner" style="width:100%; border-radius:10px; box-shadow:0 4px 20px rgba(0,0,0,0.4);"></a>`;
+                    el.style.display = 'block';
+                } else {
+                    el.style.display = 'none';
+                }
+            };
+            
+            setSideBanner('leftBanner', banners.left);
+            setSideBanner('rightBanner', banners.right);
+
+            // 3. 부드러운 스크롤 따라다니기 (Sticky Glide) 로직
+            window.addEventListener('scroll', () => {
+                const container = document.querySelector('.container');
+                const leftBanner = document.getElementById('leftBanner');
+                const rightBanner = document.getElementById('rightBanner');
+                
+                if (!container) return;
+                
+                const rect = container.getBoundingClientRect();
+                let newTop = 20; // 기본 마진
+                
+                // 사용자가 메인 컨텐츠 영역 아래로 스크롤한 경우 (화면 상단을 뚫고 나가려 할 때)
+                if (rect.top < 20) {
+                    newTop = Math.abs(rect.top) + 20;
+                }
+                
+                // 배너가 컨텐츠 박스 제일 아래를 뚫고 나가지 않도록 락(Lock)
+                const bannerHeight = 600; // 스카이스크래퍼 높이
+                const maxTop = Math.max(20, container.offsetHeight - bannerHeight - 20);
+                
+                if (newTop > maxTop) {
+                    newTop = maxTop;
+                }
+                
+                if (leftBanner) leftBanner.style.top = newTop + 'px';
+                if (rightBanner) rightBanner.style.top = newTop + 'px';
+            });
+
+            // 4. 메뉴 로고 아이콘 커스텀 설정 적용하기
+            try {
+                const menuIcons = JSON.parse(localStorage.getItem('menu_icons'));
+                if(menuIcons) {
+                    const cards = document.querySelectorAll('.menu-card');
+                    
+                    if (menuIcons.mountain && cards[0]) {
+                        cards[0].querySelector('.card-icon').innerHTML = menuIcons.mountain.startsWith('data:') 
+                            ? `<img src="${menuIcons.mountain}" style="width:100%; height:100%; object-fit:contain;">` 
+                            : menuIcons.mountain;
+                    }
+                    if (menuIcons.ai && cards[1]) {
+                        cards[1].querySelector('.card-icon').innerHTML = menuIcons.ai.startsWith('data:') 
+                            ? `<img src="${menuIcons.ai}" style="width:100%; height:100%; object-fit:contain;">` 
+                            : menuIcons.ai;
+                    }
+                    if (menuIcons.game && cards[2]) {
+                        cards[2].querySelector('.card-icon').innerHTML = menuIcons.game.startsWith('data:') 
+                            ? `<img src="${menuIcons.game}" style="width:100%; height:100%; object-fit:contain;">` 
+                            : menuIcons.game;
+                    }
+                    if (menuIcons.board && cards[3]) {
+                        cards[3].querySelector('.card-icon').innerHTML = menuIcons.board.startsWith('data:') 
+                            ? `<img src="${menuIcons.board}" style="width:100%; height:100%; object-fit:contain;">` 
+                            : menuIcons.board;
+                    }
+                }
+            } catch(e) {}
+
+            // 5. 권한 기반 UI 제어 (승인 대기 중인 경우 감추기)
+            const currentUser = localStorage.getItem('current_user');
+            if (currentUser) {
+                const usersDb = JSON.parse(localStorage.getItem('users_db') || '{}');
+                const userKey = Object.keys(usersDb).find(k => k.toLowerCase() === currentUser.toLowerCase());
+                const userObj = userKey ? usersDb[userKey] : {};
+
+                const isAdmin = (currentUser.toLowerCase() === 'admin' || userObj.isAdmin);
+                const isApproved = (userObj.status === 'regular' || isAdmin);
+                
+                if (currentUser.toLowerCase() !== 'admin' && !isApproved) {
+                    // 승인 대기 중인 경우 게시글 목록과 메뉴를 가리고 메시지 표시
+                    const container = document.querySelector('.container');
+                    container.innerHTML = `
+                        <div style="background:rgba(30, 41, 59, 0.7); border:1px solid rgba(255,255,255,0.1); border-radius:20px; padding:60px 40px; text-align:center; backdrop-filter:blur(20px); margin-top:40px;">
+                            <div style="font-size:4rem; margin-bottom:20px;">⏳</div>
+                            <h2 style="color:#fff; margin-bottom:15px; font-size:1.8rem;">가입 승인 대기 중입니다</h2>
+                            <p style="color:#94a3b8; line-height:1.6; font-size:1.1rem; max-width:500px; margin:0 auto;">
+                                현재 계정이 승인 대기 상태입니다.<br>
+                                관리자가 확인 후 <b>'정회원'</b>으로 승인하면 모든 기능을 이용하실 수 있습니다.<br>
+                                잠시만 기다려주세요!
+                                <br><br>
+                                <button onclick="window.forceSync().then(r => { if(r) { location.reload(); } else { alert('동기화 실패. 다시 시도해 주세요.'); } })" style="background:#60a5fa; color:#fff; border:none; padding:12px 24px; border-radius:10px; cursor:pointer; font-weight:600; box-shadow: 0 4px 12px rgba(96,165,250,0.3);">데이터 동기화 다시 시도 🔄</button>
+                            </p>
+                            <button onclick="location.reload()" style="margin-top:30px; background:rgba(255,255,255,0.05); color:#fff; border:1px solid rgba(255,255,255,0.1); padding:12px 30px; border-radius:10px; cursor:pointer; font-weight:600;">새로고침하여 상태 확인 🔄</button>
+                        </div>
+                    `;
+                    // 사이드 배너도 가림
+                    document.getElementById('leftBanner').style.display = 'none';
+                    document.getElementById('rightBanner').style.display = 'none';
+                }
+            }
+        });
+    </script>
+</body>
+</html>

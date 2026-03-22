@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로그인 / 회원가입 - 우리의 아지트</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="config.js"></script>
+    <script src="sync.js"></script>
+    <script src="auth.js"></script>
+    <style>
+        .auth-container {
+            max-width: 420px;
+            margin: 100px auto;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .auth-tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px 0;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .auth-tab.active {
+            color: #60a5fa;
+        }
+        .auth-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: #60a5fa;
+        }
+        .auth-title {
+            text-align: center;
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: -0.5px;
+        }
+        .auth-form {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .auth-form.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .auth-form .form-group {
+            margin-bottom: 20px;
+        }
+        .auth-form label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        .auth-form input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            padding: 14px 16px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        .auth-form input:focus {
+            border-color: #60a5fa;
+        }
+        .btn-submit {
+            width: 100%;
+            background: linear-gradient(135deg, #60a5fa, #3b82f6);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 15px;
+        }
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+        .invite-notice {
+            font-size: 0.85rem;
+            color: #f87171;
+            margin-top: 8px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <h1 class="auth-title">우리의 아지트 🏕️</h1>
+        
+        <div class="auth-tabs">
+            <div class="auth-tab active" id="tabLogin" onclick="switchTab('login')">로그인</div>
+            <div class="auth-tab" id="tabSignup" onclick="switchTab('signup')">회원가입</div>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="auth-form active">
+            <div class="form-group">
+                <label>아이디</label>
+                <input type="text" id="loginId" required placeholder="아이디를 입력하세요">
+            </div>
+            <div class="form-group">
+                <label>비밀번호</label>
+                <input type="password" id="loginPw" required placeholder="비밀번호를 입력하세요">
+            </div>
+            <button type="submit" class="btn-submit">로그인</button>
+        </form>
+
+        <!-- Signup Form -->
+        <form id="signupForm" class="auth-form">
+            <div class="form-group">
+                <label>아이디</label>
+                <input type="text" id="signupId" required placeholder="사용할 길고 안전한 아이디">
+            </div>
+            <div class="form-group">
+                <label>비밀번호</label>
+                <input type="password" id="signupPw" required placeholder="비밀번호">
+            </div>
+            <div class="form-group">
+                <label>비밀번호 확인</label>
+                <input type="password" id="signupPwConfirm" required placeholder="비밀번호 재입력">
+                <span id="pwMatchMessage" style="font-size: 0.85rem; margin-top: 8px; display: block;"></span>
+            </div>
+            <div class="form-group">
+                <label>초대 코드</label>
+                <input type="text" id="signupCode" required placeholder="관리자에게 공유받은 초대 코드">
+                <span class="invite-notice">* 허가받지 않은 인원의 가입을 막기 위해 <b>초대 코드</b>가 있어야만 가입이 가능합니다.</span>
+            </div>
+            <button type="submit" class="btn-submit">가입완료</button>
+        </form>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            document.getElementById('tabLogin').classList.remove('active');
+            document.getElementById('tabSignup').classList.remove('active');
+            document.getElementById('loginForm').classList.remove('active');
+            document.getElementById('signupForm').classList.remove('active');
+
+            if (tab === 'login') {
+                document.getElementById('tabLogin').classList.add('active');
+                document.getElementById('loginForm').classList.add('active');
+            } else {
+                document.getElementById('tabSignup').classList.add('active');
+                document.getElementById('signupForm').classList.add('active');
+            }
+        }
+
+        const signupPw = document.getElementById('signupPw');
+        const signupPwConfirm = document.getElementById('signupPwConfirm');
+        const pwMatchMessage = document.getElementById('pwMatchMessage');
+
+        function checkPasswordMatch() {
+            const pw = signupPw.value;
+            const confirm = signupPwConfirm.value;
+            
+            if (!confirm) {
+                pwMatchMessage.textContent = '';
+                return;
+            }
+            
+            if (pw !== confirm) {
+                pwMatchMessage.textContent = '❌ 비밀번호가 일치하지 않습니다.';
+                pwMatchMessage.style.color = '#ef4444';
+            } else {
+                pwMatchMessage.textContent = '✅ 비밀번호가 일치합니다.';
+                pwMatchMessage.style.color = '#10b981';
+            }
+        }
+
+        signupPw.addEventListener('input', checkPasswordMatch);
+        signupPwConfirm.addEventListener('input', checkPasswordMatch);
+
+        document.getElementById('loginForm').onsubmit = (e) => {
+            e.preventDefault();
+            handleLogin(document.getElementById('loginId').value, document.getElementById('loginPw').value);
+        };
+
+        document.getElementById('signupForm').onsubmit = (e) => {
+            e.preventDefault();
+            
+            const pw = document.getElementById('signupPw').value;
+            const pwConfirm = document.getElementById('signupPwConfirm').value;
+            
+            if (pw !== pwConfirm) {
+                alert("비밀번호가 서로 일치하지 않습니다. 다시 확인해주세요.");
+                return;
+            }
+            
+            const success = handleSignup(
+                document.getElementById('signupId').value,
+                pw,
+                document.getElementById('signupCode').value
+            );
+            if (success) {
+                document.getElementById('signupForm').reset();
+                pwMatchMessage.textContent = '';
+                switchTab('login');
+            }
+        };
+    </script>
+</body>
+</html>

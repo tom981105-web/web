@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>관리자 마이페이지 - 우리의 아지트</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="config.js"></script>
+    <script src="sync.js"></script>
+    <script src="auth.js"></script>
+    <style>
+        .admin-container { 
+            max-width: 800px; 
+            margin: 40px auto; 
+            padding: 0 20px; 
+        }
+        .admin-section-card {
+            background: rgba(30, 41, 59, 0.6); 
+            border: 1px solid var(--border-color); 
+            border-radius: 20px; 
+            backdrop-filter: blur(10px); 
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            padding: 40px;
+            margin-bottom: 40px;
+        }
+        .sc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sc-header.collapsed {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        .sc-header h2 { font-size: 1.5rem; font-weight: 700; margin: 0; }
+        .sc-header .chevron { font-size: 1.2rem; transition: transform 0.3s; }
+        .sc-header.collapsed .chevron { transform: rotate(-90deg); }
+        .sc-content { display: block; overflow: hidden; }
+        .sc-content.collapsed { display: none; }
+        .user-item-info { display: flex; flex-direction: column; gap: 6px; }
+        .user-item-row { font-size: 0.9rem; color: #94a3b8; }
+        .user-item-row span { color: #e2e8f0; font-weight: 500; }
+        .code-list { margin-top: 25px; }
+        .code-item { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            background: rgba(15, 23, 42, 0.8); 
+            padding: 18px 25px; 
+            border-radius: 12px; 
+            margin-bottom: 15px; 
+            border: 1px solid rgba(255,255,255,0.05); 
+            transition: transform 0.2s;
+        }
+        .code-item:hover { transform: translateY(-2px); border-color: rgba(96, 165, 250, 0.3); }
+        .code-text { font-size: 1.25rem; font-weight: 700; color: #fcd34d; letter-spacing: 2px; }
+        .btn-delete { 
+            background: rgba(239, 68, 68, 0.15); 
+            color: #f87171; 
+            border: 1px solid rgba(239, 68, 68, 0.3); 
+            padding: 8px 16px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: 600;
+            transition: all 0.2s; 
+            font-family: inherit;
+        }
+        .btn-delete:hover { background: rgba(239, 68, 68, 0.25); color: #fff;}
+        .create-code-box { display: flex; gap: 10px; margin-top: 35px; }
+        .create-code-box input { 
+            flex: 1; 
+            background: rgba(15, 23, 42, 0.6); 
+            border: 1px solid var(--border-color); 
+            color: #fff; 
+            padding: 14px 18px; 
+            border-radius: 10px; 
+            font-size: 1.05rem; 
+            outline: none; 
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        .create-code-box input:focus { border-color: #10b981; }
+        .create-code-box button { 
+            background: linear-gradient(135deg, #10b981, #059669); 
+            color: white; 
+            border: none; 
+            padding: 0 24px; 
+            border-radius: 10px; 
+            font-weight: 600; 
+            font-size: 1.05rem;
+            cursor: pointer; 
+            transition: all 0.2s; 
+            font-family: inherit;
+            white-space: nowrap;
+        }
+        .create-code-box button:hover { opacity: 0.9; transform: translateY(-2px); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); }
+    </style>
+</head>
+<body>
+    <header class="page-header" style="position:relative; margin-bottom: 0; display:flex; flex-direction:column; align-items:center; padding-top:40px;">
+        <div style="width: 100%; max-width: 800px; text-align: left; margin-bottom: 20px;">
+            <a href="index.html" style="color:#94a3b8; text-decoration:none; font-weight:500; font-size:1.1rem; padding: 5px 10px; border-radius: 8px; transition: 0.2s; display: inline-block;" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='transparent'">← 메인으로</a>
+        </div>
+        <div class="header-content">
+            <h1 style="color:#fcd34d; font-size:2.2rem; margin-bottom:10px;">👑 관리자 마이페이지</h1>
+            <p style="color:var(--text-secondary); font-size: 1.05rem;">초대 코드를 생성하고 가입자 정보를 관리하세요.</p>
+        </div>
+    </header>
+
+    <main class="admin-container">
+        <!-- Invite Code Card -->
+        <section class="admin-section-card">
+            <div class="sc-header" onclick="toggleSection(this, 'codeSection')">
+                <h2>✓ 활성화된 초대 코드 관리 (1회용)</h2>
+                <span class="chevron">▼</span>
+            </div>
+            
+            <div id="codeSection" class="sc-content">
+                <div class="code-list" id="codeList">
+                    <!-- Codes injected here -->
+                </div>
+
+                <div class="create-code-box" style="margin-top: 30px; flex-direction: column; align-items: flex-start; gap: 15px;">
+                    <div style="display: flex; align-items: center; gap: 10px; background: rgba(15, 23, 42, 0.4); padding: 10px 15px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                        <input type="checkbox" id="reuseCodeToggle" style="width: 20px; height: 20px; cursor: pointer;" onchange="toggleCodeReuse(this.checked)">
+                        <label for="reuseCodeToggle" style="color: #e2e8f0; font-size: 0.95rem; cursor: pointer; font-weight: 500;">✨ 초대 코드 재사용 허용 (무제한 가입 모드)</label>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; width: 100%;">
+                        <input type="text" id="newCodeInput" placeholder="새로운 코드 커스텀 (비워두면 랜덤 생성)" style="flex: 1;">
+                        <button onclick="createNewCode()">새 코드 발행</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- User Management Card -->
+        <section class="admin-section-card">
+            <div class="sc-header" onclick="toggleSection(this, 'userSection')">
+                <h2>👥 가입 승인 및 이용자 관리</h2>
+                <span class="chevron">▼</span>
+            </div>
+            
+            <div id="userSection" class="sc-content">
+                <div class="code-list" id="userList">
+                    <!-- Users injected here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Banner Management Card -->
+        <section class="admin-section-card">
+            <div class="sc-header" onclick="toggleSection(this, 'bannerSection')">
+                <h2>🖼️ 메인 배너 관리</h2>
+                <span class="chevron">▲</span>
+            </div>
+            
+            <div id="bannerSection" class="sc-content">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin:20px 0 0 0;">
+                    <h3 style="margin:0; color:#cbd5e1; font-size:1.1rem;">상단 메인 배너</h3>
+                    <button onclick="clearTopBanner()" style="background:rgba(239, 68, 68, 0.15); color:#f87171; border:1px solid rgba(239,68,68,0.3); padding:6px 14px; border-radius:6px; font-size:0.9rem; cursor:pointer;" onmouseover="this.style.background='rgba(239, 68, 68, 0.3)'" onmouseout="this.style.background='rgba(239, 68, 68, 0.15)'">배경사진만 지우기 🗑️</button>
+                </div>
+                <div class="create-code-box" style="margin-top: 15px; display: flex; flex-direction: column; gap:10px;">
+                    <input type="text" id="topBannerTitle" placeholder="메인 타이틀 (기본: 우리의 아지트)">
+                    <input type="text" id="topBannerDesc" placeholder="서브 설명 텍스트">
+                    
+                    <div style="margin-top:10px;">
+                        <label style="color:#fcd34d; font-size:0.95rem; margin-bottom:10px; display:block; font-weight:600;">✨ 드래그 튜닝 (위젯 모드)</label>
+                        <p style="color:#94a3b8; font-size:0.85rem; margin-bottom:10px;">아래 박스 안의 텍스트를 마우스로 직접 잡고 드래그하여 배너 안의 정확한 위치를 세팅하세요!</p>
+                        
+                        <div id="bannerWidgetArea" style="position:relative; width:100%; height:180px; background:rgba(15,23,42,0.8); border:2px solid rgba(96,165,250,0.3); border-radius:12px; overflow:hidden;">
+                            <img id="widgetBgMirror" src="" style="width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0; opacity:0; pointer-events:none; transition:opacity 0.3s;">
+                            
+                            <!-- 드래그할 텍스트 블록 -->
+                            <div id="widgetTextBlock" style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); cursor:grab; padding:15px 30px; border:2px dashed rgba(251,191,36,0.8); border-radius:8px; text-align:center; background:rgba(0,0,0,0.4); backdrop-filter:blur(4px); user-select:none;">
+                                <h1 id="widgetMockTitle" style="font-size:1.4rem; font-weight:700; color:#fff; margin:0; pointer-events:none; white-space:nowrap;">우리의 아지트</h1>
+                                <p id="widgetMockDesc" style="font-size:0.85rem; color:#cbd5e1; margin:0; pointer-events:none; white-space:nowrap;">서브 설명 텍스트</p>
+                            </div>
+                        </div>
+                        
+                        <input type="hidden" id="topBannerX" value="50">
+                        <input type="hidden" id="topBannerY" value="50">
+                    </div>
+                    
+                    <div id="topDropZone" style="border:2px dashed rgba(255,255,255,0.2); border-radius:8px; padding:30px 20px; text-align:center; cursor:pointer; transition:all 0.2s;">
+                        <div style="color:#94a3b8; font-size:0.95rem;">클릭 또는 이미지 파일을 여기에 드롭하세요<br>(상단 배너용 와이드 규격 자동 크롭)</div>
+                        <img id="topPreview" src="" style="display:none; width:100%; max-height:200px; object-fit:cover; margin-top:10px; border-radius:6px; box-shadow:0 4px 10px rgba(0,0,0,0.3);">
+                        <input type="file" id="topFileInput" accept="image/*" style="display:none;">
+                        <input type="hidden" id="topBannerBg">
+                    </div>
+                </div>
+                
+                <h3 style="margin-top:40px; color:#cbd5e1; font-size:1.1rem;">사이드 배너 (좌측/우측) - 이미지 드래그 앤 드롭 업로드 지원</h3>
+                <div style="display:flex; gap:20px; flex-wrap:wrap; margin-top: 15px;">
+                    <div style="flex:1; min-width:300px; display:flex; flex-direction:column; gap:10px; background: rgba(15,23,42,0.6); padding:20px; border-radius:12px; border:1px solid rgba(255,255,255,0.1);">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <h4 style="margin:0; color:#60a5fa; font-size: 1.1rem;">좌측 배너</h4>
+                            <button onclick="clearBanner('left')" style="background:rgba(239, 68, 68, 0.15); color:#f87171; border:1px solid rgba(239,68,68,0.3); padding:4px 10px; border-radius:6px; font-size:0.85rem; cursor:pointer;" onmouseover="this.style.background='rgba(239, 68, 68, 0.3)'" onmouseout="this.style.background='rgba(239, 68, 68, 0.15)'">지우기 🗑️</button>
+                        </div>
+                        
+                        <div id="leftDropZone" style="border:2px dashed rgba(255,255,255,0.2); border-radius:8px; padding:30px 20px; text-align:center; cursor:pointer; transition:all 0.2s;">
+                            <div style="color:#94a3b8; font-size:0.95rem;">클릭 또는 이미지 파일을<br>여기에 드롭하세요 (160x600 황금비율 자동적용)</div>
+                            <img id="leftPreview" src="" style="display:none; width:100%; max-height:250px; object-fit:contain; margin-top:10px; border-radius:6px; box-shadow:0 4px 10px rgba(0,0,0,0.3);">
+                            <input type="file" id="leftFileInput" accept="image/*" style="display:none;">
+                            <input type="hidden" id="leftBannerUrl">
+                        </div>
+
+                        <input type="text" id="leftBannerLink" placeholder="클릭 시 연결할 링크 URL (선택사항)" style="width:100%; box-sizing:border-box; background:rgba(30,41,59,0.8); border:1px solid rgba(255,255,255,0.1); color:#fff; padding:12px; border-radius:8px; outline:none; font-family:inherit;">
+                    </div>
+                    
+                    <div style="flex:1; min-width:300px; display:flex; flex-direction:column; gap:10px; background: rgba(15,23,42,0.6); padding:20px; border-radius:12px; border:1px solid rgba(255,255,255,0.1);">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <h4 style="margin:0; color:#f87171; font-size: 1.1rem;">우측 배너</h4>
+                            <button onclick="clearBanner('right')" style="background:rgba(239, 68, 68, 0.15); color:#f87171; border:1px solid rgba(239,68,68,0.3); padding:4px 10px; border-radius:6px; font-size:0.85rem; cursor:pointer;" onmouseover="this.style.background='rgba(239, 68, 68, 0.3)'" onmouseout="this.style.background='rgba(239, 68, 68, 0.15)'">지우기 🗑️</button>
+                        </div>
+                        
+                        <div id="rightDropZone" style="border:2px dashed rgba(255,255,255,0.2); border-radius:8px; padding:30px 20px; text-align:center; cursor:pointer; transition:all 0.2s;">
+                            <div style="color:#94a3b8; font-size:0.95rem;">클릭 또는 이미지 파일을<br>여기에 드롭하세요 (160x600 황금비율 자동적용)</div>
+                            <img id="rightPreview" src="" style="display:none; width:100%; max-height:250px; object-fit:contain; margin-top:10px; border-radius:6px; box-shadow:0 4px 10px rgba(0,0,0,0.3);">
+                            <input type="file" id="rightFileInput" accept="image/*" style="display:none;">
+                            <input type="hidden" id="rightBannerUrl">
+                        </div>
+
+                        <input type="text" id="rightBannerLink" placeholder="클릭 시 연결할 링크 URL (선택사항)" style="width:100%; box-sizing:border-box; background:rgba(30,41,59,0.8); border:1px solid rgba(255,255,255,0.1); color:#fff; padding:12px; border-radius:8px; outline:none; font-family:inherit;">
+                    </div>
+                </div>
+
+                <div style="text-align: right; margin-top: 35px;">
+                    <button onclick="saveBanners()" style="background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; border: none; padding: 15px 40px; border-radius: 10px; font-weight: 600; font-size: 1.1rem; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(59,130,246,0.3)'" onmouseout="this.style.transform='none'; this.style.boxShadow='none'">✅ 설정 저장 및 사이트 반영</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Menu Icon Management Card -->
+        <section class="admin-section-card">
+            <div class="sc-header collapsed" onclick="toggleSection(this, 'menuSection')">
+                <h2>🗂️ 메인 메뉴 아이콘 커스텀</h2>
+                <span class="chevron">▼</span>
+            </div>
+            
+            <div id="menuSection" class="sc-content collapsed">
+                <p style="color:#94a3b8; font-size:0.95rem; margin-bottom:25px;">각 메뉴 카드의 기본 이모티콘 그림(⛺, 🤖 등)을 드래그 앤 드롭으로 자신이 원하는 이미지로 교체할 수 있습니다. 이미지를 지우면 기본값으로 복구됩니다.</p>
+                
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:20px;">
+                    <!-- JS 반복 렌더링 영역 -->
+                    <div id="menuCardsWrapper" style="display:contents;"></div>
+                </div>
+                
+                <div style="text-align: right; margin-top: 35px;">
+                    <button onclick="saveMenuIcons()" style="background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 15px 40px; border-radius: 10px; font-weight: 600; font-size: 1.1rem; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(16,185,129,0.3)'" onmouseout="this.style.transform='none'; this.style.boxShadow='none'">✅ 메뉴 로고 적용 및 저장</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function toggleSection(headerEl, contentId) {
+            const content = document.getElementById(contentId);
+            content.classList.toggle('collapsed');
+            headerEl.classList.toggle('collapsed');
+        }
+
+        // Allow both ID 'admin' and users with isAdmin flag
+        const users_db = JSON.parse(localStorage.getItem('users_db') || '{}');
+        const currentUser = localStorage.getItem('current_user');
+        const isMasterAdmin = (currentUser.toLowerCase() === 'admin');
+        const userKey = Object.keys(users_db).find(k => k.toLowerCase() === currentUser.toLowerCase());
+        const userObj = userKey ? users_db[userKey] : {};
+        const isSubAdmin = userObj.isAdmin === true;
+
+        if(!isMasterAdmin && !isSubAdmin) {
+            alert('권한이 없습니다! 관리자 전용 페이지입니다.');
+            window.location.href = 'index.html';
+        }
+
+        function toggleCodeReuse(checked) {
+            localStorage.setItem('settings_reuse_code', checked);
+        }
+
+        function initSettings() {
+            const reuse = localStorage.getItem('settings_reuse_code') === 'true';
+            document.getElementById('reuseCodeToggle').checked = reuse;
+        }
+
+        function renderCodes() {
+            const list = document.getElementById('codeList');
+            const codes = getInviteCodes();
+            list.innerHTML = '';
+            
+            if(codes.length === 0) {
+                list.innerHTML = '<p style="color:#94a3b8; text-align:center; padding:30px; font-size:1.1rem; background:rgba(15,23,42,0.4); border-radius:12px;">활성화된 초대 코드가 없습니다.<br>아래에서 생성해주세요.</p>';
+            }
+
+            codes.forEach((code, index) => {
+                const item = document.createElement('div');
+                item.className = 'code-item';
+                item.innerHTML = `
+                    <span class="code-text">${code}</span>
+                    <button class="btn-delete" onclick="deleteCode(${index})">삭제</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function createNewCode() {
+            const input = document.getElementById('newCodeInput');
+            let val = input.value.trim();
+            if(!val) {
+                // Generate random like VIP-XXXX
+                val = 'VIP-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+            }
+            
+            const codes = getInviteCodes();
+            if(codes.includes(val)) {
+                alert('이미 등록되어 있는 코드입니다.');
+                return;
+            }
+            codes.push(val);
+            localStorage.setItem('invite_codes', JSON.stringify(codes));
+            input.value = '';
+            renderCodes();
+        }
+
+        function deleteCode(index) {
+            const codes = getInviteCodes();
+            if(confirm(`초대 코드 '${codes[index]}'를 정말 삭제하시겠습니까?\n삭제된 코드는 더 이상 회원가입에 사용할 수 없습니다.`)) {
+                codes.splice(index, 1);
+                localStorage.setItem('invite_codes', JSON.stringify(codes));
+                renderCodes();
+            }
+        }
+
+        function renderUsers() {
+            const list = document.getElementById('userList');
+            const usersDb = JSON.parse(localStorage.getItem('users_db') || '{}');
+            const userIds = Object.keys(usersDb);
+            list.innerHTML = '';
+            
+            if(userIds.length === 0) {
+                list.innerHTML = '<p style="color:#94a3b8; text-align:center; padding:30px; font-size:1.1rem; background:rgba(15,23,42,0.4); border-radius:12px;">가입된 이용자가 없습니다.</p>';
+                return;
+            }
+
+            userIds.forEach(id => {
+                const user = usersDb[id];
+                const item = document.createElement('div');
+                item.className = 'code-item';
+                item.style.alignItems = 'flex-start';
+                
+                let actionBtnsHtml = '';
+                let roleTag = '';
+                
+                if(id === 'admin') {
+                    roleTag = `<span style="color:#fcd34d; font-size:0.85rem; font-weight:700; background:rgba(252,211,77,0.1); padding:2px 8px; border-radius:4px; margin-left:8px;">MASTER</span>`;
+                    actionBtnsHtml = `<span style="color:#10b981; font-size:0.95rem; font-weight:700; padding:6px 12px; margin-top:5px;">👑 최고 관리자</span>`;
+                } else {
+                    const status = user.status || 'pending';
+                    const isRegular = (status === 'regular');
+                    
+                    if (status === 'pending') {
+                        roleTag = `<span style="color:#f87171; font-size:0.85rem; font-weight:700; background:rgba(239,113,113,0.1); padding:2px 8px; border-radius:4px; margin-left:8px;">승인 대기</span>`;
+                        actionBtnsHtml = `<button class="btn-save" style="margin-bottom:8px; background:rgba(16, 185, 129, 0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3); width:130px; font-size:0.85rem; padding:8px 0;" onclick="approveUser('${id}')">정회원 승인 ✅</button>`;
+                    } else if (status === 'regular') {
+                        roleTag = `<span style="color:#10b981; font-size:0.85rem; font-weight:700; background:rgba(16,185,129,0.1); padding:2px 8px; border-radius:4px; margin-left:8px;">정회원</span>`;
+                        actionBtnsHtml = `<button class="btn-delete" style="margin-bottom:8px; background:rgba(239, 68, 68, 0.1); color:#f87171; border:1px solid rgba(239,68,68,0.2); width:130px;" onclick="rejectUser('${id}')">권한 해제 ⬇️</button>`;
+                    }
+                    
+                    actionBtnsHtml += `<button class="btn-delete" style="width:130px;" onclick="deleteUser('${id}')">강제 탈퇴 ⛔</button>`;
+                }
+
+                const nicknameDisp = user.nickname ? `<span style="color:#94a3b8; font-size:1rem; font-weight:400; margin-left:10px;">(${user.nickname})</span>` : '';
+
+                item.innerHTML = `
+                    <div class="user-item-info">
+                        <div style="display:flex; align-items:center; margin-bottom:5px;">
+                            <span class="code-text" style="color:#e2e8f0; font-size:1.2rem; letter-spacing:0;">👤 ${id}</span>
+                            ${nicknameDisp}
+                            ${roleTag}
+                        </div>
+                        <div class="user-item-row">비밀번호: <span>${user.password}</span></div>
+                        <div class="user-item-row">최근 접속: <span>${user.lastLogin || '기록 없음'}</span></div>
+                        <div class="user-item-row">가입 일자: <span>${user.signupDate || '기록 없음'}</span></div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; align-items:flex-end;">
+                        ${actionBtnsHtml}
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function approveUser(id) {
+            if(confirm(`'${id}' 사용자를 정회원으로 승인하시겠습니까?\n이제 이 사용자는 사이트의 모든 기능을 이용할 수 있습니다.`)) {
+                const usersDb = JSON.parse(localStorage.getItem('users_db') || '{}');
+                if(usersDb[id]) {
+                    usersDb[id].status = 'regular';
+                    localStorage.setItem('users_db', JSON.stringify(usersDb));
+                    renderUsers();
+                }
+            }
+        }
+
+        function rejectUser(id) {
+            if(confirm(`'${id}' 사용자를 승인 대기 상태로 되돌리겠습니까?`)) {
+                const usersDb = JSON.parse(localStorage.getItem('users_db') || '{}');
+                if(usersDb[id]) {
+                    usersDb[id].status = 'pending';
+                    localStorage.setItem('users_db', JSON.stringify(usersDb));
+                    renderUsers();
+                }
+            }
+        }
+
+        function deleteUser(id) {
+            if(id === 'admin') return;
+            if(confirm(`정말 '${id}' 이용자를 강제 탈퇴시키겠습니까?\n해당 사용자는 즉시 사이트 접속 권한을 잃게 됩니다.`)) {
+                const usersDb = JSON.parse(localStorage.getItem('users_db') || '{}');
+                delete usersDb[id];
+                localStorage.setItem('users_db', JSON.stringify(usersDb));
+                renderUsers();
+            }
+        }
+
+        function loadBanners() {
+            let banners = {
+                top: { title: "우리의 아지트", desc: "우리들만의 소중한 공간에 오신 것을 환영합니다", bg: "" },
+                left: { url: "", link: "#" },
+                right: { url: "", link: "#" }
+            };
+            try {
+                const saved = JSON.parse(localStorage.getItem('site_banners'));
+                if(saved) {
+                    if(saved.top) banners.top = { ...banners.top, ...saved.top };
+                    if(saved.left) banners.left = { ...banners.left, ...saved.left };
+                    if(saved.right) banners.right = { ...banners.right, ...saved.right };
+                }
+            } catch(e) { console.error('배너 파싱 에러', e); }
+            
+            document.getElementById('topBannerTitle').value = banners.top.title || "";
+            document.getElementById('topBannerDesc').value = banners.top.desc || "";
+            document.getElementById('topBannerBg').value = banners.top.bg || "";
+            
+            // X,Y 값 연동
+            const tbX = banners.top.posX !== undefined ? banners.top.posX : 50;
+            const tbY = banners.top.posY !== undefined ? banners.top.posY : 50;
+            document.getElementById('topBannerX').value = tbX;
+            document.getElementById('topBannerY').value = tbY;
+            document.getElementById('widgetTextBlock').style.left = tbX + '%';
+            document.getElementById('widgetTextBlock').style.top = tbY + '%';
+            
+            document.getElementById('widgetMockTitle').innerText = banners.top.title || "우리의 아지트";
+            document.getElementById('widgetMockDesc').innerText = banners.top.desc || "우리들만의 소중한 공간에 오신 것을 환영합니다";
+
+            if(banners.top.bg) {
+                document.getElementById('topPreview').src = banners.top.bg;
+                document.getElementById('topPreview').style.display = 'block';
+                document.getElementById('topDropZone').querySelector('div').style.display = 'none';
+                
+                // 위젯 라이브 리뷰
+                document.getElementById('widgetBgMirror').src = banners.top.bg;
+                document.getElementById('widgetBgMirror').style.opacity = '0.35';
+            }
+            
+            // 왼쪽 배너 데이터 파싱 (DropZone 미리보기 포함)
+            document.getElementById('leftBannerUrl').value = banners.left.url || "";
+            document.getElementById('leftBannerLink').value = banners.left.link || "";
+            if(banners.left.url) {
+                document.getElementById('leftPreview').src = banners.left.url;
+                document.getElementById('leftPreview').style.display = 'block';
+                document.getElementById('leftDropZone').querySelector('div').style.display = 'none';
+            }
+
+            // 오른쪽 배너 데이터 파싱
+            document.getElementById('rightBannerUrl').value = banners.right.url || "";
+            document.getElementById('rightBannerLink').value = banners.right.link || "";
+            if(banners.right.url) {
+                document.getElementById('rightPreview').src = banners.right.url;
+                document.getElementById('rightPreview').style.display = 'block';
+                document.getElementById('rightDropZone').querySelector('div').style.display = 'none';
+            }
+        }
+
+        // --- Drag and Drop Setup ---
+        function setupDropZone(zoneId, inputId, previewId, fileInputId, TARGET_WIDTH, TARGET_HEIGHT) {
+            const zone = document.getElementById(zoneId);
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+            const fileInput = document.getElementById(fileInputId);
+            const textNode = zone.querySelector('div');
+
+            zone.addEventListener('click', () => fileInput.click());
+
+            fileInput.addEventListener('change', (e) => {
+                if(e.target.files.length) handleFile(e.target.files[0]);
+            });
+
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                zone.style.borderColor = '#3b82f6';
+                zone.style.background = 'rgba(59, 130, 246, 0.1)';
+            });
+            zone.addEventListener('dragleave', () => {
+                zone.style.borderColor = 'rgba(255,255,255,0.2)';
+                zone.style.background = 'transparent';
+            });
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.style.borderColor = 'rgba(255,255,255,0.2)';
+                zone.style.background = 'transparent';
+                if(e.dataTransfer.files.length) {
+                    handleFile(e.dataTransfer.files[0]);
+                }
+            });
+
+            function handleFile(file) {
+                if(!file.type.startsWith('image/')) {
+                    alert('이미지 파일만 업로드 가능합니다!');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        
+                        canvas.width = TARGET_WIDTH;
+                        canvas.height = TARGET_HEIGHT;
+                        
+                        // 비율 유지하며 중앙 크롭 계산
+                        const scale = Math.max(TARGET_WIDTH / img.width, TARGET_HEIGHT / img.height);
+                        const x = (TARGET_WIDTH - img.width * scale) / 2;
+                        const y = (TARGET_HEIGHT - img.height * scale) / 2;
+                        
+                        // 투명 배경 방지
+                        ctx.fillStyle = '#0f172a';
+                        ctx.fillRect(0, 0, TARGET_WIDTH, TARGET_HEIGHT);
+                        ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+                        
+                        // JPG로 압축하여 크기 극소화
+                        const handleUpload = async (blob) => {
+                            const formData = new FormData();
+                            formData.append('file', blob, 'image.jpg');
+                            
+                            try {
+                                textNode.innerHTML = '클라우드 업로드 중... ⏳';
+                                const res = await fetch('/api/upload', {
+                                    method: 'POST',
+                                    body: formData
+                                });
+                                const data = await res.json();
+                                if(data.success) {
+                                    input.value = data.url;
+                                    preview.src = data.url;
+                                    preview.style.display = 'block';
+                                    preview.style.height = "250px"; 
+                                    preview.style.objectFit = "cover";
+                                    textNode.style.display = 'none';
+                                    
+                                    if(inputId === 'topBannerBg') {
+                                        document.getElementById('widgetBgMirror').src = data.url;
+                                        document.getElementById('widgetBgMirror').style.opacity = '0.35';
+                                    }
+                                } else {
+                                    alert('서버 저장 실패: ' + data.error);
+                                    textNode.innerHTML = originalText;
+                                }
+                            } catch(e) {
+                                alert('Google Drive 연동 서버에 연결할 수 없습니다. (서버 시작 확인 요망)');
+                                textNode.innerHTML = originalText;
+                            }
+                        };
+                        
+                        canvas.toBlob(handleUpload, 'image/jpeg', 0.85);
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function clearTopBanner() {
+            if(confirm("상단 메인 배너의 '배경 사진'만 지우시겠습니까? (안에 적힌 텍스트 내용은 지워지지 않습니다)")) {
+                document.getElementById('topBannerBg').value = "";
+                document.getElementById('topPreview').src = "";
+                document.getElementById('topPreview').style.display = 'none';
+                document.getElementById('topDropZone').querySelector('div').style.display = 'block';
+                document.getElementById('widgetBgMirror').src = "";
+                document.getElementById('widgetBgMirror').style.opacity = '0';
+            }
+        }
+
+        function clearBanner(side) {
+            const sideName = side === 'left' ? '좌측' : '우측';
+            if(confirm(`${sideName} 배너 이미지를 완전히 지우시겠습니까? (이후 아래의 [예] 저장 버튼을 누르시면 빈 화면이 사이트에 반영됩니다)`)) {
+                document.getElementById(`${side}BannerUrl`).value = "";
+                document.getElementById(`${side}BannerLink`).value = "";
+                document.getElementById(`${side}Preview`).src = "";
+                document.getElementById(`${side}Preview`).style.display = 'none';
+                document.getElementById(`${side}DropZone`).querySelector('div').style.display = 'block';
+            }
+        }
+
+        function saveBanners() {
+            try {
+                const banners = {
+                    top: {
+                        title: document.getElementById('topBannerTitle').value.trim() || "우리의 아지트",
+                        desc: document.getElementById('topBannerDesc').value.trim() || "우리들만의 소중한 공간에 오신 것을 환영합니다",
+                        bg: document.getElementById('topBannerBg').value.trim(),
+                        posX: parseFloat(document.getElementById('topBannerX').value),
+                        posY: parseFloat(document.getElementById('topBannerY').value)
+                    },
+                    left: {
+                        url: document.getElementById('leftBannerUrl').value.trim(),
+                        link: document.getElementById('leftBannerLink').value.trim() || "#"
+                    },
+                    right: {
+                        url: document.getElementById('rightBannerUrl').value.trim(),
+                        link: document.getElementById('rightBannerLink').value.trim() || "#"
+                    }
+                };
+                localStorage.setItem('site_banners', JSON.stringify(banners));
+                alert("배너 설정이 성공적으로 저장되었습니다!\n메인 화면에서 즉시 모든 접속자에게 반영됩니다.");
+            } catch(e) {
+                console.error("배너 저장 중 오류:", e);
+                alert("배너 크기가 너무 커서 저장할 수 없거나 오류가 발생했습니다. 이미지 용량을 줄여주세요!");
+            }
+        }
+
+        // --- Menu Customization Logic ---
+        const menuTypes = [
+            { id: 'mountain', name: '등산', defaultLogo: '⛺' },
+            { id: 'ai', name: 'AI', defaultLogo: '🤖' },
+            { id: 'game', name: '게임', defaultLogo: '🎮' },
+            { id: 'board', name: '자유게시판', defaultLogo: '💬' }
+        ];
+
+        function renderMenuIconSettings() {
+            const wrapper = document.getElementById('menuCardsWrapper');
+            if(!wrapper) return;
+            wrapper.innerHTML = '';
+            const savedIcons = JSON.parse(localStorage.getItem('menu_icons')) || {};
+
+            menuTypes.forEach(menu => {
+                const icon = savedIcons[menu.id] || menu.defaultLogo;
+                const isImage = icon.startsWith('data:');
+                const displayHtml = isImage ? `<img src="${icon}" style="width:50px; height:50px; object-fit:contain;">` : `<span style="font-size:3rem; line-height:1;">${icon}</span>`;
+
+                wrapper.innerHTML += `
+                    <div style="background:rgba(15,23,42,0.6); padding:20px; border-radius:12px; border:1px solid rgba(255,255,255,0.1); text-align:center;">
+                        <h4 style="margin:0 0 10px 0; color:#cbd5e1; font-size:1.05rem;">${menu.name}</h4>
+                        <div id="menuDrop_${menu.id}" style="border:2px dashed rgba(255,255,255,0.2); border-radius:8px; padding:30px 0; margin-bottom:15px; cursor:pointer; transition:0.2s;" onclick="document.getElementById('file_${menu.id}').click()" onmouseover="this.style.borderColor='#3b82f6'; this.style.background='rgba(59,130,246,0.1)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.2)'; this.style.background='transparent'">
+                            <div id="menuPreview_${menu.id}" style="display:flex; justify-content:center; align-items:center; min-height:50px;">${displayHtml}</div>
+                            <input type="file" id="file_${menu.id}" accept="image/*" style="display:none;" onchange="handleMenuFile(this, '${menu.id}')">
+                            <input type="hidden" id="menuData_${menu.id}" value="${icon}">
+                        </div>
+                        <button onclick="resetMenuIcon('${menu.id}')" style="background:transparent; color:#f87171; border:1px solid rgba(239,68,68,0.3); padding:6px 14px; border-radius:6px; font-size:0.85rem; cursor:pointer; transition:0.2s;" onmouseover="this.style.background='rgba(239,68,68,0.1)'" onmouseout="this.style.background='transparent'">초기화 ↺</button>
+                    </div>
+                `;
+            });
+            
+            setTimeout(() => {
+                menuTypes.forEach(menu => {
+                    const zone = document.getElementById(`menuDrop_${menu.id}`);
+                    zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.borderColor='#3b82f6'; });
+                    zone.addEventListener('dragleave', e => { zone.style.borderColor='rgba(255,255,255,0.2)'; });
+                    zone.addEventListener('drop', e => {
+                        e.preventDefault();
+                        zone.style.borderColor='rgba(255,255,255,0.2)';
+                        if(e.dataTransfer.files.length) handleMenuFileLogic(e.dataTransfer.files[0], menu.id);
+                    });
+                });
+            }, 100);
+        }
+
+        function handleMenuFile(inputElement, id) {
+            if(inputElement.files.length) handleMenuFileLogic(inputElement.files[0], id);
+        }
+
+        function handleMenuFileLogic(file, id) {
+            if(!file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = 150; canvas.height = 150;
+                    
+                    const scale = Math.min(150 / img.width, 150 / img.height);
+                    const x = (150 - img.width * scale) / 2;
+                    const y = (150 - img.height * scale) / 2;
+                    
+                    ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+                    const b64 = canvas.toDataURL('image/png', 0.9);
+                    
+                    document.getElementById(`menuData_${id}`).value = b64;
+                    document.getElementById(`menuPreview_${id}`).innerHTML = `<img src="${b64}" style="width:50px; height:50px; object-fit:contain;">`;
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetMenuIcon(id) {
+            const def = menuTypes.find(m => m.id === id).defaultLogo;
+            document.getElementById(`menuData_${id}`).value = def;
+            document.getElementById(`menuPreview_${id}`).innerHTML = `<span style="font-size:3rem; line-height:1;">${def}</span>`;
+        }
+
+        function saveMenuIcons() {
+            const icons = {};
+            menuTypes.forEach(menu => {
+                icons[menu.id] = document.getElementById(`menuData_${menu.id}`).value;
+            });
+            localStorage.setItem('menu_icons', JSON.stringify(icons));
+            alert("메뉴 로고가 성공적으로 설정되었습니다!\n사이트에 즉시 반영됩니다.");
+        }
+
+        // Initialize Render
+        initSettings();
+        renderCodes();
+        renderUsers();
+        loadBanners();
+        renderMenuIconSettings();
+        setupDropZone('topDropZone', 'topBannerBg', 'topPreview', 'topFileInput', 1600, 400);
+        setupDropZone('leftDropZone', 'leftBannerUrl', 'leftPreview', 'leftFileInput', 160, 600);
+        setupDropZone('rightDropZone', 'rightBannerUrl', 'rightPreview', 'rightFileInput', 160, 600);
+        
+        // --- Widget Drag Logic ---
+        const widgetBlock = document.getElementById('widgetTextBlock');
+        let wDrag = false;
+
+        widgetBlock.addEventListener('mousedown', (e) => {
+            wDrag = true;
+            widgetBlock.style.cursor = 'grabbing';
+            e.preventDefault();
+        });
+        window.addEventListener('mouseup', () => {
+            if(wDrag) {
+                wDrag = false;
+                widgetBlock.style.cursor = 'grab';
+            }
+        });
+        document.getElementById('bannerWidgetArea').addEventListener('mousemove', (e) => {
+            if(!wDrag) return;
+            const rect = document.getElementById('bannerWidgetArea').getBoundingClientRect();
+            let x = ((e.clientX - rect.left) / rect.width) * 100;
+            let y = ((e.clientY - rect.top) / rect.height) * 100;
+            
+            x = Math.max(0, Math.min(100, x));
+            y = Math.max(0, Math.min(100, y));
+
+            widgetBlock.style.left = x + '%';
+            widgetBlock.style.top = y + '%';
+            document.getElementById('topBannerX').value = x;
+            document.getElementById('topBannerY').value = y;
+        });
+
+        document.getElementById('topBannerTitle').addEventListener('input', e => {
+            document.getElementById('widgetMockTitle').innerText = e.target.value || "우리의 아지트";
+        });
+        document.getElementById('topBannerDesc').addEventListener('input', e => {
+            document.getElementById('widgetMockDesc').innerText = e.target.value || "서브 설명 텍스트";
+        });
+    </script>
+</body>
+</html>

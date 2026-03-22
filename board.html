@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자유게시판 - 우리의 아지트</title>
+    <!-- CSP: 외부 폰트 및 이미지 허용, 인라인 스크립트 허용 -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: 'unsafe-inline' 'unsafe-eval'; img-src 'self' https: data:; font-src 'self' https: data:;">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="board.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+    <script src="config.js"></script>
+    <script src="sync.js"></script>
+    <script src="auth.js"></script>
+</head>
+<body>
+    <header class="page-header" style="display:flex; flex-direction:column; align-items:center; padding-top:40px; margin-bottom: 0;">
+        <div style="width: 100%; max-width: 1400px; text-align: left; margin-bottom: 15px;">
+            <a href="index.html" class="back-btn" style="display: inline-block; color: #94a3b8; text-decoration: none; font-weight: 600; font-size: 1.15rem; padding: 8px 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); transition: 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'; this.style.color='#fff';" onmouseout="this.style.background='transparent'; this.style.color='#94a3b8';">← 메인으로</a>
+        </div>
+        <div class="header-content">
+            <h1>💬 자유게시판</h1>
+            <p>자유롭게 글을 남기고 댓글로 소통하는 종합 커뮤니티 공간입니다.</p>
+        </div>
+    </header>
+
+    <main class="board-container">
+        <div class="board-header-actions">
+            <div class="search-box">
+                <select id="searchType">
+                    <option value="title">제목</option>
+                    <option value="author">글쓴이</option>
+                </select>
+                <input type="text" id="searchInput" placeholder="검색어를 입력하세요">
+                <button onclick="searchPosts()">검색</button>
+            </div>
+            <button class="btn-write" onclick="openWriteModal()">✏️ 글쓰기</button>
+        </div>
+        
+        <table class="board-table">
+            <thead>
+                <tr>
+                    <th width="8%">번호</th>
+                    <th width="48%">제목</th>
+                    <th width="16%">글쓴이</th>
+                    <th width="16%">등록일</th>
+                    <th width="6%">조회</th>
+                    <th width="6%">추천</th>
+                </tr>
+            </thead>
+            <tbody id="boardBody">
+                <!-- Posts dynamic injection -->
+            </tbody>
+        </table>
+        
+        <div class="pagination">
+            <button class="page-btn active">1</button>
+        </div>
+    </main>
+
+    <!-- Write Post Modal (Community Style Large Editor) -->
+    <div id="writeModal" class="modal">
+        <div class="modal-content write-modal-content" style="max-width: 1200px; width: 95%; height: 90vh; display: flex; flex-direction: column; padding: 30px;">
+            <span class="close-btn" onclick="closeWriteModal()">&times;</span>
+            <h2 style="margin-bottom: 20px; font-size: 1.5rem; display: flex; align-items: center; gap: 10px;">✏️ 새 글 작성 <span style="font-size: 0.9rem; font-weight: 400; color: #94a3b8;">| 우리들만의 이야기를 자유롭게 기록해보세요</span></h2>
+            
+            <form id="writeForm" class="write-form" style="flex: 1; display: flex; flex-direction: column; gap: 20px;">
+                <div class="form-group" style="display:flex; gap:15px; align-items:center;">
+                    <input type="text" id="postTitle" placeholder="제목을 입력해 주세요" required autocomplete="off" style="flex:1; font-size: 1.2rem; padding: 15px; background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: #fff; outline: none;">
+                    <label id="noticeToggleContainer" style="display:none; align-items:center; gap:8px; color:#fbbf24; font-weight:600; cursor:pointer; white-space:nowrap; font-size:1rem; min-width:max-content; flex-shrink:0;">
+                        <input type="checkbox" id="isNotice" style="width:18px; height:18px;"> 공지사항 등록
+                    </label>
+                </div>
+                
+                <!-- Rich Text Toolbar (Hangeul style) -->
+                <div class="editor-toolbar" style="display: flex; gap: 10px; padding: 10px; background: rgba(15,23,42,0.9); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px 12px 0 0; border-bottom: none; flex-wrap: wrap;">
+                    <button type="button" onclick="execCommand('bold')" title="굵게" style="background: none; border: none; color: #fff; cursor: pointer; padding: 5px 10px; font-weight: bold; font-size: 1.1rem;">B</button>
+                    <button type="button" onclick="execCommand('italic')" title="기울임" style="background: none; border: none; color: #fff; cursor: pointer; padding: 5px 10px; font-style: italic; font-size: 1.1rem;">I</button>
+                    <button type="button" onclick="execCommand('underline')" title="밑줄" style="background: none; border: none; color: #fff; cursor: pointer; padding: 5px 10px; text-decoration: underline; font-size: 1.1rem;">U</button>
+                    <div style="width: 1px; height: 20px; background: rgba(255,255,255,0.1); margin: 5px 0;"></div>
+                    <select onchange="execCommand('fontSize', this.value)" style="background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 4px; padding: 2px 5px; outline: none; cursor: pointer;">
+                        <option value="3">보통</option>
+                        <option value="4">약간 크게</option>
+                        <option value="5">크게</option>
+                        <option value="6">매우 크게</option>
+                        <option value="2">작게</option>
+                    </select>
+                    <div style="width: 1px; height: 20px; background: rgba(255,255,255,0.1); margin: 5px 0;"></div>
+                    <button type="button" onclick="insertImageTrigger()" title="이미지 삽입" style="background: none; border: none; color: #fff; cursor: pointer; padding: 5px 10px; font-size: 1.1rem;">🖼️ 이미지</button>
+                    <input type="file" id="inlineImageInput" accept="image/*" style="display: none;" onchange="handleInlineImage(this)">
+                    <div style="width: 1px; height: 20px; background: rgba(255,255,255,0.1); margin: 5px 0;"></div>
+                    <button type="button" onclick="execCommand('justifyLeft')" style="background: none; border: none; color: #fff; cursor: pointer;">⬅️</button>
+                    <button type="button" onclick="execCommand('justifyCenter')" style="background: none; border: none; color: #fff; cursor: pointer;">↔️</button>
+                    <button type="button" onclick="execCommand('justifyRight')" style="background: none; border: none; color: #fff; cursor: pointer;">➡️</button>
+                    <div style="width: 1px; height: 20px; background: rgba(255,255,255,0.1); margin: 5px 0;"></div>
+                    <button type="button" onclick="resizeSelectedImage('small')" title="선택한 이미지 작게" style="background: none; border: none; color: #fff; cursor: pointer;">작게</button>
+                    <button type="button" onclick="resizeSelectedImage('medium')" title="선택한 이미지 보통" style="background: none; border: none; color: #fff; cursor: pointer;">보통</button>
+                    <button type="button" onclick="resizeSelectedImage('large')" title="선택한 이미지 크게" style="background: none; border: none; color: #fff; cursor: pointer;">크게</button>
+                    <button type="button" onclick="resizeSelectedImage('full')" title="선택한 이미지 꽉차게" style="background: none; border: none; color: #fff; cursor: pointer;">꽉차게</button>
+                </div>
+
+                <!-- ContentEditable Editor -->
+                <div id="richEditor" class="rich-editor" contenteditable="true" style="flex: 1; background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.1); border-radius: 0 0 12px 12px; color: #e2e8f0; padding: 25px; outline: none; overflow-y: auto; font-size: 1.1rem; line-height: 1.6; font-family: inherit;">
+                    <p><br></p>
+                </div>
+
+                <div class="editor-status-row">
+                    <span id="editorStatus" class="editor-status">본문을 작성해 주세요.</span>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" onclick="closeWriteModal()" style="background: rgba(255,255,255,0.05); color: #94a3b8; border: 1px solid rgba(255,255,255,0.1); padding: 12px 30px; border-radius: 10px; font-weight: 600; cursor: pointer;">취소</button>
+                    <button type="submit" id="submitPostBtn" class="btn-submit" style="width: auto; padding: 12px 60px;">등록하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Post Detail View Modal -->
+    <div id="postDetailModal" class="modal">
+        <div class="modal-content" style="max-width: 800px; padding: 45px;">
+            <span class="close-btn" onclick="closeDetailModal()">&times;</span>
+            
+            <div class="post-detail-header">
+                <h2 id="detailTitle">제목</h2>
+                <div class="post-meta">
+                    <span id="detailAuthor" class="author">작성자</span>
+                    <span class="divider">|</span>
+                    <span id="detailTime">시간</span>
+                    <span class="divider">|</span>
+                    <span>조회 <b id="detailViews">0</b></span>
+                    <span class="divider">|</span>
+                    <span>추천 <b id="detailLikes">0</b></span>
+                    <span class="divider">|</span>
+                    <span>비추 <b id="detailDislikes">0</b></span>
+                </div>
+            </div>
+            
+            <div class="post-detail-body" id="detailContent">
+                내용
+            </div>
+            
+            <div class="post-detail-actions">
+                <div style="display:flex; gap:15px;">
+                    <button class="btn-like" id="likeBtn" onclick="toggleLike()">👍 추천 <span id="btnLikeCount">0</span></button>
+                    <button class="btn-dislike" id="dislikeBtn" onclick="toggleDislike()">👎 비추천 <span id="btnDislikeCount">0</span></button>
+                </div>
+                <div id="authorActions" style="display:none; position:absolute; right:0; top:0; gap:10px;">
+                    <button class="btn-delete" onclick="deleteCurrentPost()" style="background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.3); padding: 8px 15px; border-radius:8px; cursor:pointer;" onmouseover="this.style.background='rgba(239,68,68,0.4)'" onmouseout="this.style.background='rgba(239,68,68,0.2)'">게시글 삭제</button>
+                </div>
+            </div>
+            
+            <!-- Comments Section -->
+            <div class="comments-section">
+                <h3>💬 댓글 <span id="commentCount">0</span></h3>
+                <div id="commentsList" class="comments-list">
+                    <!-- Comments dynamic injection -->
+                </div>
+                <form id="commentForm" class="comment-form">
+                    <input type="text" id="commentInput" placeholder="댓글을 자유롭게 남겨보세요..." required autocomplete="off">
+                    <button type="submit">등록</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="board.js"></script>
+</body>
+</html>

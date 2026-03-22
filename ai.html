@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 총 집합소 - 우리의 아지트</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="ai.css">
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="config.js"></script>
+    <script src="sync.js"></script>
+    <script src="auth.js"></script>
+</head>
+<body>
+    <header class="page-header">
+        <a href="index.html" class="back-btn">← 메인으로</a>
+        <div class="header-content">
+            <h1>🤖 AI 총 집합소</h1>
+            <p>유용한 AI 툴들을 한눈에 모아보고 자유롭게 추가해 보세요</p>
+        </div>
+    </header>
+
+    <main class="container ai-container">
+        <!-- Controls: Filters and Add Button -->
+        <div class="controls-bar">
+            <div class="filter-group" id="filterGroup">
+                <!-- Filters injected by JS -->
+            </div>
+            <button class="btn-primary" id="addAiBtn">+ 새 AI 추가</button>
+        </div>
+
+        <!-- AI Cards Grid -->
+        <div class="ai-grid" id="aiGrid">
+            <!-- Cards injected by JS -->
+        </div>
+
+        <hr class="section-divider">
+
+        <!-- Prompts Section -->
+        <section class="prompt-section" id="promptSection">
+            <div class="section-header">
+                <h2>💡 내 프롬프트 모음</h2>
+            </div>
+            
+            <div class="controls-bar prompt-controls">
+                <div class="search-sort-group">
+                    <input type="text" id="promptSearch" placeholder="프롬프트 제목이나 설명 검색..." class="search-input">
+                    <select id="promptFilter" class="sort-select">
+                        <option value="전체">전체 카테고리</option>
+                    </select>
+                    <select id="promptSort" class="sort-select">
+                        <option value="latest">최신순</option>
+                        <option value="name">이름순</option>
+                    </select>
+                </div>
+                <button class="btn-primary" id="addPromptBtn" style="background: linear-gradient(135deg, #fcd34d, #f59e0b); color: #000;">+ 새 프롬프트</button>
+            </div>
+
+            <div class="prompt-grid" id="promptGrid">
+                <!-- Prompt cards injected by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal: View AI Details -->
+    <div class="modal" id="viewModal">
+        <div class="modal-content">
+            <button class="close-btn" id="closeViewModal">&times;</button>
+            <div class="modal-header">
+                <div class="modal-logo" id="viewLogo"></div>
+                <h2 id="viewTitle">AI 이름</h2>
+                <span class="badge" id="viewCategory">카테고리</span>
+            </div>
+            <div class="modal-body">
+                <p id="viewDescription">AI 설명이 여기에 표시됩니다.</p>
+                <a href="#" target="_blank" id="viewUrl" class="btn-link">방문하기 ↗</a>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="editAiBtn">수정</button>
+                <button class="btn-danger" id="deleteAiBtn">삭제</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Add/Edit AI Form -->
+    <div class="modal" id="formModal">
+        <div class="modal-content">
+            <button class="close-btn" id="closeFormModal">&times;</button>
+            <h2 id="formModalTitle" style="margin-bottom: 20px;">AI 추가</h2>
+            <form id="aiForm">
+                <input type="hidden" id="aiId">
+                <div class="form-group">
+                    <label for="aiName">AI 이름</label>
+                    <input type="text" id="aiName" required placeholder="예: ChatGPT">
+                </div>
+                <div class="form-group">
+                    <label for="aiLogo">로고 (이미지 드래그 앤 드롭 또는 텍스트)</label>
+                    <div id="logoDropZone" class="drop-zone">
+                        <div id="logoPreview" class="logo-preview"></div>
+                        <span class="drop-zone-text">여기에 이미지를 드래그 앤 드롭하세요<br>또는 아래 칸에 직접 입력(이모지 등)</span>
+                    </div>
+                    <input type="text" id="aiLogo" required placeholder="예: 💬">
+                </div>
+                <div class="form-group">
+                    <label for="aiCategory">카테고리</label>
+                    <select id="aiCategory" required>
+                        <option value="텍스트">텍스트</option>
+                        <option value="이미지">이미지</option>
+                        <option value="오디오">오디오</option>
+                        <option value="비디오">비디오</option>
+                        <option value="코딩">코딩</option>
+                        <option value="기타">기타</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="aiUrl">사이트 주소 (URL)</label>
+                    <input type="url" id="aiUrl" required placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label for="aiDescription">간단한 설명</label>
+                    <textarea id="aiDescription" rows="4" required placeholder="이 AI가 어떤 역할을 하는지 자유롭게 적어주세요"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" id="cancelFormBtn">취소</button>
+                    <button type="submit" class="btn-primary" id="saveAiBtn">저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: View Prompt -->
+    <div class="modal" id="viewPromptModal">
+        <div class="modal-content prompt-view-content">
+            <button class="close-btn" id="closeViewPromptModal">&times;</button>
+            <div class="modal-header" style="border-bottom: none; padding-bottom: 0; margin-bottom: 15px;">
+                <h2 id="viewPromptTitle">프롬프트 제목</h2>
+                <div style="display:flex; gap: 8px;">
+                    <span class="badge" style="background: rgba(252, 211, 77, 0.15); color: #fcd34d;" id="viewPromptCategory">카테고리</span>
+                    <span class="badge" style="background: rgba(96, 165, 250, 0.15); color: #60a5fa; display: none;" id="viewPromptRecommendedAi">추천 AI</span>
+                </div>
+            </div>
+            <div class="modal-body">
+                <p id="viewPromptDesc" class="prompt-desc-text">설명</p>
+                <div class="prompt-code-block">
+                    <button class="copy-btn" id="copyPromptBtn">복사</button>
+                    <pre><code id="viewPromptText">프롬프트 내용...</code></pre>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="editPromptBtn">수정</button>
+                <button class="btn-danger" id="deletePromptBtn">삭제</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Add/Edit Prompt -->
+    <div class="modal" id="formPromptModal">
+        <div class="modal-content">
+            <button class="close-btn" id="closeFormPromptModal">&times;</button>
+            <h2 id="formPromptModalTitle" style="margin-bottom: 20px;">프롬프트 추가</h2>
+            <form id="promptForm">
+                <input type="hidden" id="promptId">
+                <div class="form-group">
+                    <label for="promptTitle">제목</label>
+                    <input type="text" id="promptTitle" required placeholder="예: SEO 최적화 블로그">
+                </div>
+                <div class="form-group">
+                    <label for="promptCategory">카테고리</label>
+                    <select id="promptCategory" required>
+                        <option value="블로그">블로그</option>
+                        <option value="코딩">코딩</option>
+                        <option value="이미지">이미지</option>
+                        <option value="업무">업무</option>
+                        <option value="기타">기타</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>추천 AI (이 프롬프트와 가장 잘 맞는 AI. 다중 선택 가능)</label>
+                    <div id="aiCheckboxList" style="display:flex; flex-wrap:wrap; gap:10px; padding:15px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; max-height:200px; overflow-y:auto;">
+                        <!-- JS injected Checkboxes -->
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="promptDescription">간단한 설명</label>
+                    <input type="text" id="promptDescription" required placeholder="어떤 상황에 사용하는 프롬프트인가요?">
+                </div>
+                <div class="form-group">
+                    <label for="promptText">프롬프트 내용</label>
+                    <textarea id="promptText" rows="6" required placeholder="복사해서 사용할 실제 프롬프트 내용을 그대로 입력하세요"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" id="cancelPromptFormBtn">취소</button>
+                    <button type="submit" class="btn-primary" id="savePromptBtn" style="background: linear-gradient(135deg, #fcd34d, #f59e0b); color: #000;">저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="ai.js"></script>
+</body>
+</html>
