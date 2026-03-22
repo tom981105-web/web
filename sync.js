@@ -7,29 +7,31 @@
         ? window.APP_CONFIG.api
         : (path) => path;
 
-    try {
-        const xhr = new XMLHttpRequest();
-        // 캐시 방지를 위해 타임스탬프 추가
-        const syncUrl = api('/api/sync') + '?t=' + Date.now();
-        xhr.open('GET', syncUrl, false); 
-        xhr.send(null);
+    async function loadInitialSync() {
+        try {
+            const syncUrl = api('/api/sync') + '?t=' + Date.now();
+            const res = await fetch(syncUrl, { cache: 'no-store' });
 
-        if (xhr.status === 200) {
-            const db = JSON.parse(xhr.responseText);
+            if (!res.ok) {
+                console.error('[Sync] 서버 응답 오류:', res.status);
+                return;
+            }
+
+            const db = await res.json();
             console.log('[Sync] 서버에서 데이터를 성공적으로 가져왔습니다.');
-            for(let key in db) {
-                if(db[key] !== undefined && key !== 'current_user') {
+            for (let key in db) {
+                if (db[key] !== undefined && key !== 'current_user') {
                     let val = db[key];
                     if (typeof val !== 'string') val = JSON.stringify(val);
                     Storage.prototype.setItem.call(localStorage, key, val);
                 }
             }
-        } else {
-            console.error('[Sync] 서버 응답 오류:', xhr.status);
+        } catch (e) {
+            console.error('[Sync] 백엔드 서버 연결 실패. 로컬 모드로 동작합니다.', e);
         }
-    } catch(e) {
-        console.error("[Sync] 백엔드 서버 연결 실패. 로컬 모드로 동작합니다.", e);
     }
+
+    loadInitialSync();
 
     // localStorage.setItem 호출을 인터셉트(가로채기)하여 서버로도 데이터를 쏩니다.
     const originalSetItem = localStorage.setItem;
@@ -56,11 +58,12 @@
         if (key === 'current_user') return;
 
         try {
-            // 로그아웃 시 리다이렉트보다 먼저 실행되도록 동기(Sync)로 요청
-            const xhr = new XMLHttpRequest();
-            xhr.open('POST', api('/api/sync'), false); 
-            xhr.setRequestHeader('Content-Type', 'application/json');
-            xhr.send(JSON.stringify({ key: key, value: null }));
+            fetch(api('/api/sync'), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ key: key, value: null }),
+                keepalive: true
+            }).catch(e => console.warn('백엔드 삭제 동기화 실패:', e));
         } catch(e) {
             console.warn('백엔드 삭제 동기화 실패:', e);
         }
