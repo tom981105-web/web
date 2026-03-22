@@ -13,7 +13,10 @@ function getInviteCodes() {
 
 function checkAuth() {
     const currentUser = localStorage.getItem('current_user');
-    const isLoginPage = window.location.pathname.endsWith('login.html');
+    const pathname = window.location.pathname.toLowerCase();
+    const isLoginPage =
+        pathname.endsWith('/login') ||
+        pathname.endsWith('/login.html');
 
     // 비로그인 사용자는 로그인 페이지로
     if (!currentUser && !isLoginPage) {
@@ -171,6 +174,7 @@ function injectLogoutButton() {
 checkAuth();
 
 // 페이지 렌더링 후 로그아웃 버튼 주입
-if (!window.location.pathname.endsWith('login.html')) {
+if (!window.location.pathname.toLowerCase().endsWith('/login') &&
+    !window.location.pathname.toLowerCase().endsWith('login.html')) {
     document.addEventListener('DOMContentLoaded', injectLogoutButton);
 }
